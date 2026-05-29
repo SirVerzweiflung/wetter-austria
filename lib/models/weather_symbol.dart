@@ -39,7 +39,8 @@ class WeatherSymbol {
 
   /// A Material icon roughly matching the symbol category.
   static IconData icon(int code) {
-    if (code <= 1) return Icons.wb_sunny;     // clear
+    if (code < 1) return Icons.help_outline;  // unknown
+    if (code == 1) return Icons.wb_sunny;      // clear
     if (code <= 3) return Icons.wb_cloudy;     // light cloud
     if (code <= 5) return Icons.cloud;         // cloudy/overcast
     if (code <= 7) return Icons.foggy;         // fog

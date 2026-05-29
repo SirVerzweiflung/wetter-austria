@@ -9,7 +9,7 @@ class ForecastRepository {
   ForecastRepository(this.api);
 
   List<ForecastPoint>? _pointsCache;
-  Map<int, ForecastPoint> _byId = const {};
+  Map<int, ForecastPoint> _byId = {};
 
   Future<List<ForecastPoint>> points() async {
     final cached = _pointsCache;
