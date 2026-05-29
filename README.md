@@ -1,17 +1,67 @@
-# weather_austria
+# Weather Austria
 
-A new Flutter project.
+Minimalist Android weather app for Austria, using forecast data from
+**[GeoSphere Austria](https://www.geosphere.at)**.
 
-## Getting Started
+## Features
 
-This project is a starting point for a Flutter application.
+- **Daily overview** — per-day high/low, weather symbol, rain (next ~8 days).
+- **Graphs** — temperature line + rain bars for the coming days.
+- **Location picker** — searchable catalog of all GeoSphere forecast points;
+  star locations to keep them in your favourites (seeded with Vienna).
+- German UI, light/dark Material 3 theme.
 
-A few resources to get you started if this is your first Flutter project:
+## Data source
 
-- [Learn Flutter](https://docs.flutter.dev/get-started/learn-flutter)
-- [Write your first Flutter app](https://docs.flutter.dev/get-started/codelab)
-- [Flutter learning resources](https://docs.flutter.dev/reference/learning-resources)
+Forecasts come from the GeoSphere Austria frontend API (no auth):
 
-For help getting started with Flutter development, view the
-[online documentation](https://docs.flutter.dev/), which offers tutorials,
-samples, guidance on mobile development, and a full API reference.
+- `https://www.geosphere.at/data/forecasts/daily/{point_id}` — daily overview
+- `https://www.geosphere.at/data/forecasts/flexi/{point_id}` — chart time-series
+- `https://www.geosphere.at/data/forecasts/points` — location catalog
+
+Credit to GeoSphere Austria is shown in-app (each tab footer + the About dialog).
+
+## Develop / test
+
+```bash
+flutter pub get
+flutter analyze   # clean
+flutter test      # 26 tests
+```
+
+## Build the Android APK
+
+Building an installable APK needs the **Android SDK** (not required for tests).
+`flutter` + a JDK are assumed present; check with `flutter doctor`.
+
+1. Install the Android SDK command-line tools (or Android Studio), then:
+
+   ```bash
+   # point flutter at the SDK and accept licenses
+   flutter config --android-sdk "$ANDROID_HOME"
+   sdkmanager "platform-tools" "platforms;android-35" "build-tools;35.0.0"
+   yes | flutter doctor --android-licenses
+   flutter doctor                       # expect [✓] Android toolchain
+   ```
+
+2. Build / run:
+
+   ```bash
+   flutter run                                  # on a connected device/emulator
+   flutter build apk --release                  # -> build/app/outputs/flutter-apk/app-release.apk
+   flutter install                              # install the built APK
+   ```
+
+App id: `at.lukas.weather_austria`. Targets Android (iOS not supported).
+
+## Project layout
+
+```
+lib/
+  models/    JSON parsing (weather_symbol, forecast_point, daily/flexi forecast)
+  data/      geosphere_api (http), forecast_repository (cache), favourites_store
+  providers/ Riverpod 3 providers
+  ui/        home_screen, daily_overview, forecast_graphs, location_picker, widgets/
+```
+
+Implementation plan: `docs/superpowers/plans/2026-05-29-weather-austria-flutter-app.md`.
