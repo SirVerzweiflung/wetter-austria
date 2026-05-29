@@ -40,16 +40,21 @@ final flexiProvider = FutureProvider.family<FlexiForecast, int>(
 
 /// Currently displayed location id (persisted). Modern Riverpod 3 Notifier.
 class SelectedPointNotifier extends Notifier<int> {
+  // True once the user has acted, so the async load of the persisted value
+  // never clobbers a fresh user choice (avoids a load-vs-select race).
+  bool _touched = false;
+
   @override
   int build() {
     final store = ref.read(favouritesStoreProvider);
     store.loadSelected().then((v) {
-      if (v != state) state = v;
+      if (!_touched && v != state) state = v;
     }).catchError((_) {});
     return kViennaPointId;
   }
 
   void select(int id) {
+    _touched = true;
     state = id;
     ref.read(favouritesStoreProvider).saveSelected(id);
   }
@@ -60,16 +65,21 @@ final selectedPointProvider =
 
 /// Favourite location ids (persisted). Modern Riverpod 3 Notifier.
 class FavouritesNotifier extends Notifier<List<int>> {
+  // True once the user has acted, so the async load of the persisted list
+  // never clobbers a fresh toggle made before the load resolves.
+  bool _touched = false;
+
   @override
   List<int> build() {
     final store = ref.read(favouritesStoreProvider);
     store.loadFavourites().then((v) {
-      state = v;
+      if (!_touched) state = v;
     }).catchError((_) {});
     return [kViennaPointId];
   }
 
   void toggle(int id) {
+    _touched = true;
     state = state.contains(id)
         ? (List.of(state)..remove(id))
         : [...state, id];
