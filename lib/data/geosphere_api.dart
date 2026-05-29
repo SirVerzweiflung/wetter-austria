@@ -1,4 +1,4 @@
-import 'dart:convert';
+import 'dart:convert' show jsonDecode;
 import 'package:http/http.dart' as http;
 
 import '../models/daily_forecast.dart';
@@ -30,7 +30,7 @@ class GeosphereApi {
     if (res.statusCode != 200) {
       throw GeosphereApiException('HTTP ${res.statusCode} for $uri');
     }
-    return jsonDecode(utf8.decode(res.bodyBytes));
+    return jsonDecode(res.body);
   }
 
   Future<List<ForecastPoint>> fetchPoints() async {
