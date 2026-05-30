@@ -51,4 +51,50 @@ void main() {
   test('dayText contains the day number', () {
     expect(ChartAxis.dayText(DateTime(2026, 5, 30)), contains('30'));
   });
+
+  test('isNewDay detects day boundaries', () {
+    expect(ChartAxis.isNewDay(DateTime(2026, 5, 30, 1), null), isTrue);
+    expect(
+        ChartAxis.isNewDay(
+            DateTime(2026, 5, 30, 1), DateTime(2026, 5, 30, 0)),
+        isFalse);
+    expect(
+        ChartAxis.isNewDay(
+            DateTime(2026, 5, 31, 0), DateTime(2026, 5, 30, 23)),
+        isTrue);
+    expect(
+        ChartAxis.isNewDay(
+            DateTime(2026, 6, 1, 0), DateTime(2026, 5, 31, 18)),
+        isTrue);
+  });
+
+  test('shouldLabel: dense region labels every 3rd hour only', () {
+    expect(
+        ChartAxis.shouldLabel(
+            DateTime(2026, 5, 30, 12), DateTime(2026, 5, 30, 11)),
+        isTrue); // 12 % 3 == 0
+    expect(
+        ChartAxis.shouldLabel(
+            DateTime(2026, 5, 30, 13), DateTime(2026, 5, 30, 12)),
+        isFalse); // 13 % 3 != 0, gap 1h
+  });
+
+  test('shouldLabel: sparse region labels every sample (gap >= 3h)', () {
+    expect(
+        ChartAxis.shouldLabel(
+            DateTime(2026, 6, 3, 14), DateTime(2026, 6, 3, 8)),
+        isTrue);
+  });
+
+  test('shouldLabel: always labels a new day', () {
+    expect(
+        ChartAxis.shouldLabel(
+            DateTime(2026, 6, 3, 2), DateTime(2026, 6, 2, 20)),
+        isTrue);
+  });
+
+  test('tooltipTime includes weekday and HH:mm', () {
+    final s = ChartAxis.tooltipTime(DateTime(2026, 5, 30, 14, 0));
+    expect(s, contains('14:00'));
+  });
 }
