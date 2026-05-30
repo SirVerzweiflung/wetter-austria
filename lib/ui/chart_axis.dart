@@ -39,4 +39,27 @@ class ChartAxis {
   /// Short weekday + date for midnight ticks, e.g. "Fr. 30.5.".
   static String dayText(DateTime local) =>
       DateFormat('E d.M.', 'de').format(local);
+
+  /// True when [cur] falls on a different calendar day than [prev]
+  /// (or [prev] is null — the first sample always starts a day).
+  static bool isNewDay(DateTime cur, DateTime? prev) =>
+      prev == null ||
+      cur.year != prev.year ||
+      cur.month != prev.month ||
+      cur.day != prev.day;
+
+  /// Whether to draw a bottom-axis label at this sample. Consistent across
+  /// the hourly (dense) and 6-hourly (sparse) regions: label day boundaries
+  /// always, every 3rd hour in the dense region, and every sample once the
+  /// cadence is >= 3h.
+  static bool shouldLabel(DateTime cur, DateTime? prev) {
+    if (isNewDay(cur, prev)) return true;
+    if (showTick(cur)) return true;
+    if (prev != null && cur.difference(prev).inHours.abs() >= 3) return true;
+    return false;
+  }
+
+  /// Tooltip header: short weekday + 24h time, e.g. "Sa. 14:00".
+  static String tooltipTime(DateTime local) =>
+      DateFormat('E HH:mm', 'de').format(local);
 }

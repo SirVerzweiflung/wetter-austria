@@ -60,7 +60,9 @@ class ForecastGraphs extends ConsumerWidget {
   }
 }
 
-/// Bottom axis: a tick every 3rd hour; date label (bold) at midnight.
+/// Bottom axis labels. Consistent across the hourly and 6-hourly regions:
+/// a bold date at each new local day, otherwise an hour label at a sensible
+/// cadence (see [ChartAxis.shouldLabel]).
 SideTitles _hourTitles(List<DateTime> ts) => SideTitles(
       showTitles: true,
       interval: 1,
@@ -68,16 +70,17 @@ SideTitles _hourTitles(List<DateTime> ts) => SideTitles(
       getTitlesWidget: (value, meta) {
         final i = value.round();
         if (i < 0 || i >= ts.length) return const SizedBox.shrink();
-        final local = ts[i].toLocal();
-        if (!ChartAxis.showTick(local)) return const SizedBox.shrink();
-        final midnight = local.hour == 0;
+        final cur = ts[i].toLocal();
+        final prev = i > 0 ? ts[i - 1].toLocal() : null;
+        if (!ChartAxis.shouldLabel(cur, prev)) return const SizedBox.shrink();
+        final day = ChartAxis.isNewDay(cur, prev);
         return Padding(
           padding: const EdgeInsets.only(top: 6),
           child: Text(
-            midnight ? ChartAxis.dayText(local) : ChartAxis.hourText(local),
+            day ? ChartAxis.dayText(cur) : ChartAxis.hourText(cur),
             style: TextStyle(
                 fontSize: 10,
-                fontWeight: midnight ? FontWeight.bold : FontWeight.normal),
+                fontWeight: day ? FontWeight.bold : FontWeight.normal),
           ),
         );
       },
@@ -139,6 +142,13 @@ Widget _leftAxis(double minY, double maxY, double interval,
 double _plotWidth(double viewport, int steps) =>
     math.max(viewport, steps * _pxPerStep);
 
+/// Tooltip colours that always contrast with the background (fixes dark-on-dark
+/// text in light mode): dark bubble + light text in light mode, and vice versa.
+({Color bg, Color fg}) _tooltipColors(BuildContext context) {
+  final scheme = Theme.of(context).colorScheme;
+  return (bg: scheme.inverseSurface, fg: scheme.onInverseSurface);
+}
+
 class _TempChartRow extends StatelessWidget {
   final FlexiForecast flexi;
   const _TempChartRow(this.flexi);
@@ -169,6 +179,23 @@ class _TempChartRow extends StatelessWidget {
               child: SizedBox(
                 width: _plotWidth(cons.maxWidth, steps),
                 child: LineChart(LineChartData(
+                  lineTouchData: LineTouchData(
+                    touchTooltipData: LineTouchTooltipData(
+                      fitInsideVertically: true,
+                      fitInsideHorizontally: true,
+                      getTooltipColor: (_) => _tooltipColors(context).bg,
+                      getTooltipItems: (spots) => spots.map((s) {
+                        final t = flexi.timestamps[s.x.toInt()].toLocal();
+                        return LineTooltipItem(
+                          '${ChartAxis.tooltipTime(t)}\n${s.y.round()} °C',
+                          TextStyle(
+                              color: _tooltipColors(context).fg,
+                              fontSize: 12,
+                              fontWeight: FontWeight.w500),
+                        );
+                      }).toList(),
+                    ),
+                  ),
                   minX: 0,
                   maxX: (steps - 1).toDouble(),
                   minY: minY,
@@ -248,12 +275,30 @@ class _RainChartRow extends StatelessWidget {
               child: SizedBox(
                 width: _plotWidth(cons.maxWidth, steps),
                 child: BarChart(BarChartData(
+                  barTouchData: BarTouchData(
+                    touchTooltipData: BarTouchTooltipData(
+                      fitInsideVertically: true,
+                      fitInsideHorizontally: true,
+                      getTooltipColor: (_) => _tooltipColors(context).bg,
+                      getTooltipItem: (group, groupIndex, rod, rodIndex) {
+                        final t =
+                            flexi.timestamps[group.x.toInt()].toLocal();
+                        return BarTooltipItem(
+                          '${ChartAxis.tooltipTime(t)}\n${rod.toY.toStringAsFixed(1)} mm',
+                          TextStyle(
+                              color: _tooltipColors(context).fg,
+                              fontSize: 12,
+                              fontWeight: FontWeight.w500),
+                        );
+                      },
+                    ),
+                  ),
                   minY: 0,
                   maxY: maxY,
                   alignment: BarChartAlignment.spaceBetween,
                   gridData: FlGridData(
                       show: true,
-                      drawVerticalLine: false,
+                      drawVerticalLine: true,
                       horizontalInterval: interval),
                   borderData: FlBorderData(show: false),
                   titlesData: FlTitlesData(
