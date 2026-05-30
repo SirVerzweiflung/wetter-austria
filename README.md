@@ -29,6 +29,18 @@ flutter analyze   # clean
 flutter test      # 26 tests
 ```
 
+## Run on Linux desktop
+
+The app also runs as a native Linux desktop app (handy for quick testing):
+
+```bash
+flutter run -d linux            # debug run
+flutter build linux --release   # -> build/linux/x64/release/bundle/
+```
+
+Requires the Linux desktop toolchain (GTK3 + CMake + ninja + clang + pkg-config).
+Check with `flutter doctor` — the `Linux toolchain` line must be `[✓]`.
+
 ## Build the Android APK
 
 Building an installable APK needs the **Android SDK** (not required for tests).
