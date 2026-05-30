@@ -1,13 +1,21 @@
+import 'dart:math' as math;
+
 import 'package:fl_chart/fl_chart.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:intl/intl.dart';
 
 import '../models/flexi_forecast.dart';
 import '../providers/providers.dart';
+import 'chart_axis.dart';
 import 'widgets/attribution.dart';
 
-/// Temperature (line) + rain (bars) charts for the coming days.
+/// Horizontal pixels per time step — makes the plot wider than the screen so
+/// hourly detail is visible by scrolling sideways.
+const double _pxPerStep = 26.0;
+const double _axisWidth = 44.0;
+const double _bottomAxisHeight = 26.0;
+
+/// Temperature (line) + rain (bars) charts, fine-grained and scrollable.
 class ForecastGraphs extends ConsumerWidget {
   final int pointId;
   const ForecastGraphs(this.pointId, {super.key});
@@ -36,12 +44,15 @@ class ForecastGraphs extends ConsumerWidget {
           Text('Temperatur (°C)',
               style: Theme.of(context).textTheme.titleMedium),
           const SizedBox(height: 12),
-          SizedBox(height: 200, child: _TempChart(flexi)),
+          SizedBox(height: 200, child: _TempChartRow(flexi)),
           const SizedBox(height: 32),
           Text('Niederschlag (mm)',
               style: Theme.of(context).textTheme.titleMedium),
           const SizedBox(height: 12),
-          SizedBox(height: 160, child: _RainChart(flexi)),
+          SizedBox(height: 170, child: _RainChartRow(flexi)),
+          const SizedBox(height: 8),
+          Text('Tipp: seitwärts wischen für mehr Stunden.',
+              style: Theme.of(context).textTheme.bodySmall),
           const Attribution(),
         ],
       ),
@@ -49,30 +60,72 @@ class ForecastGraphs extends ConsumerWidget {
   }
 }
 
-/// Builds bottom-axis labels: show the weekday once per calendar day.
-SideTitles _dayAxisTitles(List<DateTime> ts) {
-  return SideTitles(
-    showTitles: true,
-    reservedSize: 28,
-    interval: 1,
-    getTitlesWidget: (value, meta) {
-      final i = value.round();
-      if (i < 0 || i >= ts.length) return const SizedBox.shrink();
-      final local = ts[i].toLocal();
-      final isFirstOfDay = i == 0 || ts[i - 1].toLocal().day != local.day;
-      if (!isFirstOfDay) return const SizedBox.shrink();
-      return Padding(
-        padding: const EdgeInsets.only(top: 6),
-        child: Text(DateFormat('E', 'de').format(local),
-            style: const TextStyle(fontSize: 11)),
-      );
-    },
-  );
+/// Bottom axis: a tick every 3rd hour; date label (bold) at midnight.
+SideTitles _hourTitles(List<DateTime> ts) => SideTitles(
+      showTitles: true,
+      interval: 1,
+      reservedSize: _bottomAxisHeight,
+      getTitlesWidget: (value, meta) {
+        final i = value.round();
+        if (i < 0 || i >= ts.length) return const SizedBox.shrink();
+        final local = ts[i].toLocal();
+        if (!ChartAxis.showTick(local)) return const SizedBox.shrink();
+        final midnight = local.hour == 0;
+        return Padding(
+          padding: const EdgeInsets.only(top: 6),
+          child: Text(
+            midnight ? ChartAxis.dayText(local) : ChartAxis.hourText(local),
+            style: TextStyle(
+                fontSize: 10,
+                fontWeight: midnight ? FontWeight.bold : FontWeight.normal),
+          ),
+        );
+      },
+    );
+
+/// Sticky left value-axis (numbers only) sharing [minY]/[maxY]/[interval]
+/// with the scrolling plot so the labels line up with the plot's gridlines.
+Widget _leftAxis(double minY, double maxY, double interval) {
+  return LineChart(LineChartData(
+    minY: minY,
+    maxY: maxY,
+    lineBarsData: const [],
+    gridData: FlGridData(
+        show: false, drawVerticalLine: false, horizontalInterval: interval),
+    borderData: FlBorderData(show: false),
+    titlesData: FlTitlesData(
+      topTitles: const AxisTitles(sideTitles: SideTitles(showTitles: false)),
+      rightTitles:
+          const AxisTitles(sideTitles: SideTitles(showTitles: false)),
+      leftTitles: AxisTitles(
+        sideTitles: SideTitles(
+          showTitles: true,
+          interval: interval,
+          reservedSize: _axisWidth - 6,
+          getTitlesWidget: (v, meta) => Text(
+            v.toInt().toString(),
+            style: const TextStyle(fontSize: 10),
+          ),
+        ),
+      ),
+      bottomTitles: AxisTitles(
+        sideTitles: SideTitles(
+          showTitles: true,
+          reservedSize: _bottomAxisHeight,
+          getTitlesWidget: (v, meta) => const SizedBox.shrink(),
+        ),
+      ),
+    ),
+  ));
 }
 
-class _TempChart extends StatelessWidget {
+/// Plot width: at least the viewport, otherwise steps × pixels-per-step.
+double _plotWidth(double viewport, int steps) =>
+    math.max(viewport, steps * _pxPerStep);
+
+class _TempChartRow extends StatelessWidget {
   final FlexiForecast flexi;
-  const _TempChart(this.flexi);
+  const _TempChartRow(this.flexi);
 
   @override
   Widget build(BuildContext context) {
@@ -82,69 +135,127 @@ class _TempChart extends StatelessWidget {
       final v = flexi.t2m[i];
       if (v != null) spots.add(FlSpot(i.toDouble(), v));
     }
-    if (spots.isEmpty) {
-      return const Center(child: Text('Keine Daten'));
-    }
-    return LineChart(LineChartData(
-      gridData: const FlGridData(show: true, drawVerticalLine: false),
-      borderData: FlBorderData(show: false),
-      titlesData: FlTitlesData(
-        topTitles:
-            const AxisTitles(sideTitles: SideTitles(showTitles: false)),
-        rightTitles:
-            const AxisTitles(sideTitles: SideTitles(showTitles: false)),
-        leftTitles: const AxisTitles(
-            sideTitles: SideTitles(showTitles: true, reservedSize: 34)),
-        bottomTitles: AxisTitles(sideTitles: _dayAxisTitles(flexi.timestamps)),
-      ),
-      lineBarsData: [
-        LineChartBarData(
-          spots: spots,
-          isCurved: true,
-          color: color,
-          barWidth: 2,
-          dotData: const FlDotData(show: false),
-          belowBarData: BarAreaData(
-              show: true, color: color.withValues(alpha: 0.12)),
+    if (spots.isEmpty) return const Center(child: Text('Keine Daten'));
+
+    final values = [for (final v in flexi.t2m) ?v];
+    final (minY, maxY) = ChartAxis.niceTempRange(values);
+    const interval = 5.0;
+    final steps = flexi.timestamps.length;
+
+    return Row(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        SizedBox(width: _axisWidth, child: _leftAxis(minY, maxY, interval)),
+        Expanded(
+          child: LayoutBuilder(
+            builder: (ctx, cons) => SingleChildScrollView(
+              scrollDirection: Axis.horizontal,
+              child: SizedBox(
+                width: _plotWidth(cons.maxWidth, steps),
+                child: LineChart(LineChartData(
+                  minX: 0,
+                  maxX: (steps - 1).toDouble(),
+                  minY: minY,
+                  maxY: maxY,
+                  gridData: FlGridData(
+                      show: true,
+                      drawVerticalLine: true,
+                      horizontalInterval: interval),
+                  borderData: FlBorderData(show: false),
+                  titlesData: FlTitlesData(
+                    topTitles: const AxisTitles(
+                        sideTitles: SideTitles(showTitles: false)),
+                    rightTitles: const AxisTitles(
+                        sideTitles: SideTitles(showTitles: false)),
+                    leftTitles: const AxisTitles(
+                        sideTitles: SideTitles(showTitles: false)),
+                    bottomTitles:
+                        AxisTitles(sideTitles: _hourTitles(flexi.timestamps)),
+                  ),
+                  lineBarsData: [
+                    LineChartBarData(
+                      spots: spots,
+                      isCurved: true,
+                      color: color,
+                      barWidth: 2,
+                      dotData: const FlDotData(show: false),
+                      belowBarData: BarAreaData(
+                          show: true, color: color.withValues(alpha: 0.12)),
+                    ),
+                  ],
+                )),
+              ),
+            ),
+          ),
         ),
       ],
-    ));
+    );
   }
 }
 
-class _RainChart extends StatelessWidget {
+class _RainChartRow extends StatelessWidget {
   final FlexiForecast flexi;
-  const _RainChart(this.flexi);
+  const _RainChartRow(this.flexi);
 
   @override
   Widget build(BuildContext context) {
-    final groups = <BarChartGroupData>[];
-    for (var i = 0; i < flexi.rr.length; i++) {
-      final v = flexi.rr[i] ?? 0;
-      groups.add(BarChartGroupData(x: i, barRods: [
-        BarChartRodData(
-            toY: v,
-            color: Colors.blue.shade400,
-            width: 3,
-            borderRadius: BorderRadius.zero),
-      ]));
-    }
-    if (groups.isEmpty) {
+    if (!flexi.rr.any((v) => v != null)) {
       return const Center(child: Text('Keine Daten'));
     }
-    return BarChart(BarChartData(
-      gridData: const FlGridData(show: true, drawVerticalLine: false),
-      borderData: FlBorderData(show: false),
-      titlesData: FlTitlesData(
-        topTitles:
-            const AxisTitles(sideTitles: SideTitles(showTitles: false)),
-        rightTitles:
-            const AxisTitles(sideTitles: SideTitles(showTitles: false)),
-        leftTitles: const AxisTitles(
-            sideTitles: SideTitles(showTitles: true, reservedSize: 34)),
-        bottomTitles: AxisTitles(sideTitles: _dayAxisTitles(flexi.timestamps)),
-      ),
-      barGroups: groups,
-    ));
+
+    final values = [for (final v in flexi.rr) ?v];
+    final maxY = ChartAxis.niceRainMax(values);
+    final interval = maxY / 4 <= 0 ? 1.0 : maxY / 4;
+    final steps = flexi.timestamps.length;
+
+    final groups = <BarChartGroupData>[];
+    for (var i = 0; i < flexi.rr.length; i++) {
+      groups.add(BarChartGroupData(x: i, barRods: [
+        BarChartRodData(
+          toY: flexi.rr[i] ?? 0,
+          color: Colors.blue.shade400,
+          width: 6,
+          borderRadius: BorderRadius.zero,
+        ),
+      ]));
+    }
+
+    return Row(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        SizedBox(width: _axisWidth, child: _leftAxis(0, maxY, interval)),
+        Expanded(
+          child: LayoutBuilder(
+            builder: (ctx, cons) => SingleChildScrollView(
+              scrollDirection: Axis.horizontal,
+              child: SizedBox(
+                width: _plotWidth(cons.maxWidth, steps),
+                child: BarChart(BarChartData(
+                  minY: 0,
+                  maxY: maxY,
+                  alignment: BarChartAlignment.spaceBetween,
+                  gridData: FlGridData(
+                      show: true,
+                      drawVerticalLine: false,
+                      horizontalInterval: interval),
+                  borderData: FlBorderData(show: false),
+                  titlesData: FlTitlesData(
+                    topTitles: const AxisTitles(
+                        sideTitles: SideTitles(showTitles: false)),
+                    rightTitles: const AxisTitles(
+                        sideTitles: SideTitles(showTitles: false)),
+                    leftTitles: const AxisTitles(
+                        sideTitles: SideTitles(showTitles: false)),
+                    bottomTitles:
+                        AxisTitles(sideTitles: _hourTitles(flexi.timestamps)),
+                  ),
+                  barGroups: groups,
+                )),
+              ),
+            ),
+          ),
+        ),
+      ],
+    );
   }
 }

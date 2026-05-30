@@ -11,10 +11,10 @@ import 'package:weather_austria/ui/forecast_graphs.dart';
 void main() {
   setUpAll(() => initializeDateFormatting('de'));
 
-  testWidgets('renders temperature and rain sections from fixture',
+  testWidgets('renders scrollable temperature + rain charts from fixture',
       (tester) async {
     final flexi = FlexiForecast.fromJson(jsonDecode(
-            File('test/fixtures/flexi_2193.json').readAsStringSync())
+        File('test/fixtures/flexi_2193.json').readAsStringSync())
         as Map<String, dynamic>);
 
     await tester.pumpWidget(ProviderScope(
@@ -27,6 +27,15 @@ void main() {
 
     expect(find.textContaining('Temperatur'), findsOneWidget);
     expect(find.textContaining('Niederschlag'), findsOneWidget);
+
+    final hScrolls = find.byWidgetPredicate((w) =>
+        w is SingleChildScrollView && w.scrollDirection == Axis.horizontal);
+    expect(hScrolls, findsNWidgets(2));
+
+    final box = tester.renderObject<RenderBox>(
+        find.descendant(of: hScrolls.first, matching: find.byType(SizedBox)).first);
+    expect(box.size.width, greaterThan(800));
+
     expect(tester.takeException(), isNull);
   });
 }
