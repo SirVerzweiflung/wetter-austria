@@ -85,37 +85,53 @@ SideTitles _hourTitles(List<DateTime> ts) => SideTitles(
 
 /// Sticky left value-axis (numbers only) sharing [minY]/[maxY]/[interval]
 /// with the scrolling plot so the labels line up with the plot's gridlines.
-Widget _leftAxis(double minY, double maxY, double interval) {
+/// Renders the same chart TYPE as the plot ([bars] = BarChart) so internal
+/// plot-area insets match and the labels align.
+Widget _leftAxis(double minY, double maxY, double interval,
+    {bool bars = false}) {
+  final titlesData = FlTitlesData(
+    topTitles: const AxisTitles(sideTitles: SideTitles(showTitles: false)),
+    rightTitles: const AxisTitles(sideTitles: SideTitles(showTitles: false)),
+    leftTitles: AxisTitles(
+      sideTitles: SideTitles(
+        showTitles: true,
+        interval: interval,
+        reservedSize: _axisWidth - 6,
+        getTitlesWidget: (v, meta) => Text(
+          v.toInt().toString(),
+          style: const TextStyle(fontSize: 10),
+        ),
+      ),
+    ),
+    // Reserve the same bottom strip as the plot so plot areas align vertically.
+    bottomTitles: AxisTitles(
+      sideTitles: SideTitles(
+        showTitles: true,
+        reservedSize: _bottomAxisHeight,
+        getTitlesWidget: (v, meta) => const SizedBox.shrink(),
+      ),
+    ),
+  );
+  final gridData = const FlGridData(show: false);
+  final borderData = FlBorderData(show: false);
+
+  if (bars) {
+    return BarChart(BarChartData(
+      minY: minY,
+      maxY: maxY,
+      barGroups: const [],
+      gridData: gridData,
+      borderData: borderData,
+      titlesData: titlesData,
+    ));
+  }
   return LineChart(LineChartData(
     minY: minY,
     maxY: maxY,
     lineBarsData: const [],
-    gridData: FlGridData(
-        show: false, drawVerticalLine: false, horizontalInterval: interval),
-    borderData: FlBorderData(show: false),
-    titlesData: FlTitlesData(
-      topTitles: const AxisTitles(sideTitles: SideTitles(showTitles: false)),
-      rightTitles:
-          const AxisTitles(sideTitles: SideTitles(showTitles: false)),
-      leftTitles: AxisTitles(
-        sideTitles: SideTitles(
-          showTitles: true,
-          interval: interval,
-          reservedSize: _axisWidth - 6,
-          getTitlesWidget: (v, meta) => Text(
-            v.toInt().toString(),
-            style: const TextStyle(fontSize: 10),
-          ),
-        ),
-      ),
-      bottomTitles: AxisTitles(
-        sideTitles: SideTitles(
-          showTitles: true,
-          reservedSize: _bottomAxisHeight,
-          getTitlesWidget: (v, meta) => const SizedBox.shrink(),
-        ),
-      ),
-    ),
+    gridData: gridData,
+    borderData: borderData,
+    titlesData: titlesData,
   ));
 }
 
@@ -205,7 +221,7 @@ class _RainChartRow extends StatelessWidget {
 
     final values = [for (final v in flexi.rr) ?v];
     final maxY = ChartAxis.niceRainMax(values);
-    final interval = maxY / 4 <= 0 ? 1.0 : maxY / 4;
+    final interval = ChartAxis.rainInterval(maxY);
     final steps = flexi.timestamps.length;
 
     final groups = <BarChartGroupData>[];
@@ -223,7 +239,8 @@ class _RainChartRow extends StatelessWidget {
     return Row(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        SizedBox(width: _axisWidth, child: _leftAxis(0, maxY, interval)),
+        SizedBox(
+            width: _axisWidth, child: _leftAxis(0, maxY, interval, bars: true)),
         Expanded(
           child: LayoutBuilder(
             builder: (ctx, cons) => SingleChildScrollView(

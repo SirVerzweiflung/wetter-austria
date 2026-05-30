@@ -24,6 +24,12 @@ class ChartAxis {
     return m < 1 ? 1 : m;
   }
 
+  /// Whole-number gridline interval for the rain axis (~4 lines), min 1.
+  static double rainInterval(double maxY) {
+    final i = (maxY / 4).ceilToDouble();
+    return i < 1 ? 1 : i;
+  }
+
   /// Show an x-axis tick every third hour (also catches 6-hourly steps).
   static bool showTick(DateTime local) => local.hour % 3 == 0;
 

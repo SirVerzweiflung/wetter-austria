@@ -28,6 +28,13 @@ void main() {
     expect(ChartAxis.niceRainMax(const []), 1.0);
   });
 
+  test('rainInterval is a whole number >= 1', () {
+    expect(ChartAxis.rainInterval(8), 2);
+    expect(ChartAxis.rainInterval(7), 2);
+    expect(ChartAxis.rainInterval(1), 1);
+    expect(ChartAxis.rainInterval(0), 1);
+  });
+
   test('showTick true every 3rd hour', () {
     expect(ChartAxis.showTick(DateTime(2026, 5, 30, 0)), isTrue);
     expect(ChartAxis.showTick(DateTime(2026, 5, 30, 3)), isTrue);
