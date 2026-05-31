@@ -1,0 +1,51 @@
+name: Release APK
+
+# Build the Android APK and publish it to a GitHub Release whenever a
+# version tag (e.g. v1.0.0) is pushed:
+#     git tag v1.0.0
+#     git push origin v1.0.0
+on:
+  push:
+    tags:
+      - 'v*'
+
+permissions:
+  contents: write   # needed to create the Release and upload the APK
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out the code
+        uses: actions/checkout@v4
+
+      - name: Set up Java
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+
+      - name: Set up Flutter
+        uses: subosito/flutter-action@v2
+        with:
+          channel: stable
+
+      - name: Install dependencies
+        run: flutter pub get
+
+      - name: Build release APK
+        # The default Android template signs release builds with the debug key,
+        # so the APK installs via sideload without any signing secrets.
+        run: flutter build apk --release
+
+      - name: Stage the APK with a versioned name
+        run: |
+          mkdir -p dist
+          cp build/app/outputs/flutter-apk/app-release.apk \
+             "dist/weather-austria-${GITHUB_REF_NAME}.apk"
+
+      - name: Publish GitHub Release
+        uses: softprops/action-gh-release@v2
+        with:
+          files: dist/weather-austria-*.apk
+          generate_release_notes: true
