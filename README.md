@@ -1,79 +1,119 @@
+<div align="center">
+
+<img src="assets/icon/app_icon.png" alt="Weather Austria logo" width="120" height="120">
+
 # Weather Austria
 
-Minimalist Android weather app for Austria, using forecast data from
-**[GeoSphere Austria](https://www.geosphere.at)**.
+**Minimalist Austrian weather forecasts — powered by [GeoSphere Austria](https://www.geosphere.at).**
+
+![Flutter](https://img.shields.io/badge/Flutter-3.41-02569B?logo=flutter&logoColor=white)
+![Platform](https://img.shields.io/badge/platform-Android%20%7C%20Linux-44CC11)
+![Data](https://img.shields.io/badge/data-GeoSphere%20Austria-0E7C8B)
+
+</div>
+
+A clean, no-clutter weather app for Austria. Daily overview, fine-grained
+temperature and precipitation graphs, and a searchable list of locations —
+built with Flutter for Android and Linux.
 
 ## Features
 
-- **Daily overview** — per-day high/low, weather symbol, rain (next ~8 days).
-- **Graphs** — temperature line + rain bars for the coming days.
-- **Location picker** — searchable catalog of all GeoSphere forecast points;
-  star locations to keep them in your favourites (seeded with Vienna).
-- German UI, light/dark Material 3 theme.
+- **Daily overview** — per-day high/low, weather symbol and rain for the next ~8 days.
+- **Fine-grained graphs** — hourly temperature line + precipitation bars, horizontally
+  scrollable with a sticky value-axis and a tap-to-inspect tooltip.
+- **Location picker** — search the full catalog of GeoSphere forecast points and
+  star the ones you use into a favourites list (starts with Vienna).
+- **Looks right anywhere** — minimalist Material 3 UI, light & dark themes.
 
-## Data source
+<!-- Add screenshots here once published, e.g.:
+<p align="center">
+  <img src="docs/screenshots/overview.png" width="240">
+  <img src="docs/screenshots/graphs.png" width="240">
+</p>
+-->
 
-Forecasts come from the GeoSphere Austria frontend API (no auth):
+## Install
 
-- `https://www.geosphere.at/data/forecasts/daily/{point_id}` — daily overview
-- `https://www.geosphere.at/data/forecasts/flexi/{point_id}` — chart time-series
-- `https://www.geosphere.at/data/forecasts/points` — location catalog
+Grab the latest `weather-austria-vX.Y.Z.apk` from the
+[**Releases**](../../releases) page and open it on your Android phone. You may
+need to allow installing apps from unknown sources. The APK is debug-signed
+(not a Play Store build), which is fine for sideloading.
 
-Credit to GeoSphere Austria is shown in-app (each tab footer + the About dialog).
+## Data source & credit
 
-## Develop / test
+All forecasts come from the public GeoSphere Austria frontend API (no auth):
+
+| Endpoint | Purpose |
+| --- | --- |
+| `https://www.geosphere.at/data/forecasts/daily/{point_id}` | daily overview |
+| `https://www.geosphere.at/data/forecasts/flexi/{point_id}` | time-series for the graphs |
+| `https://www.geosphere.at/data/forecasts/points` | location catalog |
+
+Weather data © **GeoSphere Austria**. Credit is also shown in-app (each tab
+footer and the About dialog).
+
+## Build from source
+
+Prerequisites: the [Flutter SDK](https://docs.flutter.dev/get-started/install)
+(3.41+) and a JDK. Then:
 
 ```bash
 flutter pub get
-flutter analyze   # clean
-flutter test      # 26 tests
+flutter analyze   # static analysis (clean)
+flutter test      # unit + widget tests
 ```
 
-## Run on Linux desktop
+### Android APK
 
-The app also runs as a native Linux desktop app (handy for quick testing):
+Requires the Android SDK (`flutter doctor` should show `[✓] Android toolchain`):
+
+```bash
+flutter build apk --release   # -> build/app/outputs/flutter-apk/app-release.apk
+flutter install               # install on a connected device
+```
+
+App id: `at.lukas.weather_austria`. iOS is not supported.
+
+### Linux desktop
+
+Handy for quick testing on a development machine:
 
 ```bash
 flutter run -d linux            # debug run
 flutter build linux --release   # -> build/linux/x64/release/bundle/
 ```
 
-Requires the Linux desktop toolchain (GTK3 + CMake + ninja + clang + pkg-config).
-Check with `flutter doctor` — the `Linux toolchain` line must be `[✓]`.
+Requires the Linux desktop toolchain (GTK3 + CMake + ninja + clang + pkg-config);
+`flutter doctor` should show `[✓] Linux toolchain`.
 
-## Build the Android APK
+## Releases (maintainers)
 
-Building an installable APK needs the **Android SDK** (not required for tests).
-`flutter` + a JDK are assumed present; check with `flutter doctor`.
+Releases are automated. Pushing a version tag builds the Android APK and
+publishes it to a GitHub Release via
+[`.github/workflows/release.yml`](.github/workflows/release.yml):
 
-1. Install the Android SDK command-line tools (or Android Studio), then:
+```bash
+git tag v1.0.0
+git push origin v1.0.0
+```
 
-   ```bash
-   # point flutter at the SDK and accept licenses
-   flutter config --android-sdk "$ANDROID_HOME"
-   sdkmanager "platform-tools" "platforms;android-35" "build-tools;35.0.0"
-   yes | flutter doctor --android-licenses
-   flutter doctor                       # expect [✓] Android toolchain
-   ```
+The workflow builds `flutter build apk --release` (debug-signed) and attaches
+`weather-austria-v1.0.0.apk` to the Release, with auto-generated release notes.
 
-2. Build / run:
+## Tech stack
 
-   ```bash
-   flutter run                                  # on a connected device/emulator
-   flutter build apk --release                  # -> build/app/outputs/flutter-apk/app-release.apk
-   flutter install                              # install the built APK
-   ```
-
-App id: `at.lukas.weather_austria`. Targets Android (iOS not supported).
-
-## Project layout
+Flutter · [Riverpod](https://riverpod.dev) (state) · [fl_chart](https://pub.dev/packages/fl_chart)
+(graphs) · `http` · `shared_preferences` · `intl`.
 
 ```
 lib/
   models/    JSON parsing (weather_symbol, forecast_point, daily/flexi forecast)
   data/      geosphere_api (http), forecast_repository (cache), favourites_store
-  providers/ Riverpod 3 providers
+  providers/ Riverpod providers
   ui/        home_screen, daily_overview, forecast_graphs, location_picker, widgets/
 ```
 
-Implementation plan: `docs/superpowers/plans/2026-05-29-weather-austria-flutter-app.md`.
+## License
+
+The application code is released under the MIT License — see [`LICENSE`](LICENSE).
+Weather data is provided by and remains © GeoSphere Austria.
