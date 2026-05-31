@@ -16,6 +16,10 @@ A clean, no-clutter weather app for Austria. Daily overview, fine-grained
 temperature and precipitation graphs, and a searchable list of locations —
 built with Flutter for Android and Linux.
 
+This app is 100% vibes only. The goal was to recreate an approximate clone of
+[GeoShere Wetterprognose](https://www.geosphere.at/de/karten/wetterprognose)
+which is actually usable on phones.
+
 ## Features
 
 - **Daily overview** — per-day high/low, weather symbol and rain for the next ~8 days.
