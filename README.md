@@ -49,8 +49,7 @@ All forecasts come from the public GeoSphere Austria frontend API (no auth):
 | `https://www.geosphere.at/data/forecasts/flexi/{point_id}` | time-series for the graphs |
 | `https://www.geosphere.at/data/forecasts/points` | location catalog |
 
-Weather data © **GeoSphere Austria**. Credit is also shown in-app (each tab
-footer and the About dialog).
+Weather data © **GeoSphere Austria**.
 
 ## Build from source
 
