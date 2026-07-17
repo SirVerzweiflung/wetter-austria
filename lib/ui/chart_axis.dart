@@ -62,4 +62,27 @@ class ChartAxis {
   /// Tooltip header: short weekday + 24h time, e.g. "Sa. 14:00".
   static String tooltipTime(DateTime local) =>
       DateFormat('E HH:mm', 'de').format(local);
+
+  /// Wind speed in km/h from m/s, rounded. Null in -> null out.
+  static int? windKmh(double? ms) => ms == null ? null : (ms * 3.6).round();
+
+  /// Ascending indices of [ts] whose LOCAL time is in
+  /// `[dayStart, dayStart + 1 day)`, plus the first index at/after the next
+  /// local midnight (the closing `00:00`) when present, so a plotted line
+  /// reaches the day's right edge. [dayStart] must be a local midnight.
+  static List<int> dayWindowIndices(List<DateTime> ts, DateTime dayStart) {
+    final next = DateTime(dayStart.year, dayStart.month, dayStart.day + 1);
+    final out = <int>[];
+    for (var i = 0; i < ts.length; i++) {
+      final local = ts[i].toLocal();
+      if (!local.isBefore(dayStart) && local.isBefore(next)) out.add(i);
+    }
+    for (var i = 0; i < ts.length; i++) {
+      if (!ts[i].toLocal().isBefore(next)) {
+        out.add(i);
+        break;
+      }
+    }
+    return out;
+  }
 }

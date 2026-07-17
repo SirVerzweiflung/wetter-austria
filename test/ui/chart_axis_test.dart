@@ -97,4 +97,29 @@ void main() {
     final s = ChartAxis.tooltipTime(DateTime(2026, 5, 30, 14, 0));
     expect(s, contains('14:00'));
   });
+
+  test('windKmh converts m/s to km/h, rounded, null-safe', () {
+    expect(ChartAxis.windKmh(0), 0);
+    expect(ChartAxis.windKmh(10), 36);
+    expect(ChartAxis.windKmh(4), 14); // 14.4 -> 14
+    expect(ChartAxis.windKmh(null), isNull);
+  });
+
+  test('dayWindowIndices selects the local day plus closing midnight', () {
+    final ts = [
+      DateTime(2026, 5, 30, 0),
+      DateTime(2026, 5, 30, 6),
+      DateTime(2026, 5, 30, 18),
+      DateTime(2026, 5, 31, 0), // closing midnight
+      DateTime(2026, 5, 31, 6),
+    ];
+    final idx = ChartAxis.dayWindowIndices(ts, DateTime(2026, 5, 30));
+    expect(idx, [0, 1, 2, 3]);
+  });
+
+  test('dayWindowIndices omits closing when absent', () {
+    final ts = [DateTime(2026, 5, 30, 0), DateTime(2026, 5, 30, 12)];
+    final idx = ChartAxis.dayWindowIndices(ts, DateTime(2026, 5, 30));
+    expect(idx, [0, 1]);
+  });
 }
