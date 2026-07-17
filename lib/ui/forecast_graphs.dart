@@ -174,7 +174,13 @@ class CombinedForecastChart extends StatelessWidget {
     required this.ff,
     required this.dd,
     this.scrollable = true,
-  });
+  }) : assert(
+          t2m.length == timestamps.length &&
+              rr.length == timestamps.length &&
+              ff.length == timestamps.length &&
+              dd.length == timestamps.length,
+          'All series must match timestamps length',
+        );
 
   @override
   Widget build(BuildContext context) {
@@ -390,8 +396,9 @@ class _WindStrip extends StatelessWidget {
       mainAxisSize: MainAxisSize.min,
       mainAxisAlignment: MainAxisAlignment.center,
       children: [
+        // Arrow points where the wind blows TO (dd is the direction it comes FROM).
         Transform.rotate(
-          angle: dir * math.pi / 180,
+          angle: (dir + 180) * math.pi / 180,
           child: Icon(Icons.navigation, size: 11, color: color),
         ),
         Text('$kmh',
