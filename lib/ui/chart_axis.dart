@@ -71,6 +71,7 @@ class ChartAxis {
   /// local midnight (the closing `00:00`) when present, so a plotted line
   /// reaches the day's right edge. [dayStart] must be a local midnight.
   static List<int> dayWindowIndices(List<DateTime> ts, DateTime dayStart) {
+    dayStart = dayStart.toLocal();
     final next = DateTime(dayStart.year, dayStart.month, dayStart.day + 1);
     final out = <int>[];
     for (var i = 0; i < ts.length; i++) {

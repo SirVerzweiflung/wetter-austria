@@ -122,4 +122,19 @@ void main() {
     final idx = ChartAxis.dayWindowIndices(ts, DateTime(2026, 5, 30));
     expect(idx, [0, 1]);
   });
+
+  test('dayWindowIndices handles UTC-input timestamps via toLocal', () {
+    // Build timestamps in UTC, then verify the window is computed against
+    // their LOCAL calendar day (the production path: API returns UTC).
+    final base = DateTime(2026, 5, 30); // local midnight
+    final ts = [
+      base.toUtc(),
+      base.add(const Duration(hours: 6)).toUtc(),
+      base.add(const Duration(hours: 23)).toUtc(),
+      base.add(const Duration(days: 1)).toUtc(), // closing local midnight
+      base.add(const Duration(days: 1, hours: 6)).toUtc(),
+    ];
+    final idx = ChartAxis.dayWindowIndices(ts, base);
+    expect(idx, [0, 1, 2, 3]);
+  });
 }
