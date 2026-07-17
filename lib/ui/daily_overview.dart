@@ -13,6 +13,7 @@ class DailyOverview extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final async = ref.watch(dailyProvider(pointId));
+    final flexi = ref.watch(flexiProvider(pointId)).value;
     return async.when(
       loading: () => const Center(child: CircularProgressIndicator()),
       error: (e, _) => _Error(
@@ -24,7 +25,7 @@ class DailyOverview extends ConsumerWidget {
         child: ListView(
           padding: const EdgeInsets.symmetric(vertical: 8),
           children: [
-            for (final day in daily.days) DayCard(day),
+            for (final day in daily.days) DayCard(day, flexi: flexi),
             const Attribution(),
           ],
         ),

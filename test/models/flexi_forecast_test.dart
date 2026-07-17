@@ -45,4 +45,14 @@ void main() {
     expect(f.t2m, [null]);
     expect(f.rr, [null]); // missing series -> list of nulls, length matches
   });
+
+  test('exposes wind speed (ff) and direction (dd) series', () {
+    final flexi = FlexiForecast.fromJson(jsonDecode(
+            File('test/fixtures/flexi_2193.json').readAsStringSync())
+        as Map<String, dynamic>);
+    expect(flexi.ff.length, flexi.timestamps.length);
+    expect(flexi.dd.length, flexi.timestamps.length);
+    expect(flexi.ff.any((v) => v != null), isTrue);
+    expect(flexi.dd.any((v) => v != null), isTrue);
+  });
 }
