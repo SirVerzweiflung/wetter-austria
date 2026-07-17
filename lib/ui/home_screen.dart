@@ -85,7 +85,7 @@ class HomeScreen extends ConsumerWidget {
     showAboutDialog(
       context: context,
       applicationName: 'Weather Austria',
-      applicationVersion: '1.1.0',
+      applicationVersion: '1.1.1',
       children: const [Attribution()],
     );
   }

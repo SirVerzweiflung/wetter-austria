@@ -14,7 +14,7 @@ class FlexiForecast {
   List<double?> get t2m => _get('t2m'); // temperature, °C
   List<double?> get rr => _get('rr');   // precipitation, mm
   List<double?> get sy => _get('sy');   // weather symbol code
-  List<double?> get ff => _get('ff'); // wind speed, m/s
+  List<double?> get ff => _get('ff'); // wind speed, km/h
   List<double?> get dd => _get('dd'); // wind direction, degrees
 
   factory FlexiForecast.fromJson(Map<String, dynamic> json) {

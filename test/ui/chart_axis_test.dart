@@ -98,10 +98,11 @@ void main() {
     expect(s, contains('14:00'));
   });
 
-  test('windKmh converts m/s to km/h, rounded, null-safe', () {
+  test('windKmh rounds the already-km/h value, null-safe', () {
     expect(ChartAxis.windKmh(0), 0);
-    expect(ChartAxis.windKmh(10), 36);
-    expect(ChartAxis.windKmh(4), 14); // 14.4 -> 14
+    expect(ChartAxis.windKmh(10), 10);
+    expect(ChartAxis.windKmh(11), 11);
+    expect(ChartAxis.windKmh(10.6), 11); // rounds
     expect(ChartAxis.windKmh(null), isNull);
   });
 

@@ -63,8 +63,10 @@ class ChartAxis {
   static String tooltipTime(DateTime local) =>
       DateFormat('E HH:mm', 'de').format(local);
 
-  /// Wind speed in km/h from m/s, rounded. Null in -> null out.
-  static int? windKmh(double? ms) => ms == null ? null : (ms * 3.6).round();
+  /// Wind speed rounded to a whole number. The frontend flexi `ff` series is
+  /// already in km/h (it powers geosphere.at's own km/h charts), so this only
+  /// rounds — no unit conversion. Null in -> null out.
+  static int? windKmh(double? kmh) => kmh?.round();
 
   /// Ascending indices of [ts] whose LOCAL time is in
   /// `[dayStart, dayStart + 1 day)`, plus the first index at/after the next

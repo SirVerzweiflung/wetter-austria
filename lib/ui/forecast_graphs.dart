@@ -402,6 +402,9 @@ class _WindStrip extends StatelessWidget {
           child: Icon(Icons.navigation, size: 11, color: color),
         ),
         Text('$kmh',
+            maxLines: 1,
+            softWrap: false,
+            overflow: TextOverflow.visible,
             style: TextStyle(fontSize: 8, color: color, height: 1.0)),
       ],
     );
